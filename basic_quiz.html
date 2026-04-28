@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>General Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --border: #e4e2dc;
+    --ink: #18160f;
+    --muted: #908e86;
+    --accent: #1a3a2a;
+    --accent-bg: #edf3ef;
+    --correct: #1a6b3a;
+    --correct-bg: #eaf5ef;
+    --wrong: #8b1a1a;
+    --wrong-bg: #f9eded;
+  }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .app { width: 100%; max-width: 500px; }
+
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear 0.35s ease forwards; }
+
+  @keyframes appear {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .welcome-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 52px 44px;
+    text-align: center;
+  }
+
+  .welcome-label {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .welcome-title {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 12px;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  .welcome-sub {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-bottom: 36px;
+    letter-spacing: 0.03em;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+
+  .meta-tag {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid currentColor;
+    padding: 5px 12px;
+    border-radius: 4px;
+    opacity: 0.75;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 15px 36px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    width: 100%;
+    transition: opacity 0.2s;
+  }
+
+  .btn-primary:hover { opacity: 0.85; }
+
+  .quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .q-counter {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .score-badge {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-bg);
+    padding: 4px 12px;
+    border-radius: 4px;
+  }
+
+  .progress-bar {
+    background: var(--border);
+    border-radius: 2px;
+    height: 2px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 14px;
+  }
+
+  .q-num {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .q-text {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink);
+    line-height: 1.55;
+    letter-spacing: -0.01em;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 8px; }
+
+  .option {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 13px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    letter-spacing: 0.01em;
+  }
+
+  .option:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+  }
+
+  .option:disabled { cursor: not-allowed; }
+
+  .option.correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+
+  .option.wrong {
+    background: var(--wrong-bg);
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+
+  .opt-letter {
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    letter-spacing: 0;
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+
+  .option.correct .opt-letter { border-color: var(--correct); color: var(--correct); }
+  .option.wrong .opt-letter { border-color: var(--wrong); color: var(--wrong); }
+
+  .feedback-msg {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 12px;
+    border: 1px solid;
+  }
+
+  .feedback-msg.correct { background: var(--correct-bg); border-color: var(--correct); color: var(--correct); }
+  .feedback-msg.wrong { background: var(--wrong-bg); border-color: var(--wrong); color: var(--wrong); }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 52px 40px;
+    text-align: center;
+  }
+
+  .result-label {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .result-title {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+
+  .result-sub {
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    margin-bottom: 40px;
+    line-height: 1.7;
+  }
+
+  .score-block {
+    margin-bottom: 36px;
+    padding: 32px;
+    background: var(--bg);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .score-big {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 56px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 6px;
+    letter-spacing: -0.03em;
+  }
+
+  .score-denom {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .stat-box {
+    background: var(--bg);
+    padding: 20px 10px;
+    text-align: center;
+  }
+
+  .stat-box .sv {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 5px;
+  }
+
+  .stat-box .sl {
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .stat-box.correct-box .sv { color: var(--correct); }
+  .stat-box.wrong-box .sv { color: var(--wrong); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="screen active" id="welcome">
+    <div class="welcome-card">
+      <div class="welcome-label">Assessment</div>
+      <h1 class="welcome-title">General Knowledge</h1>
+      <p class="welcome-sub">Ten questions across science, history, and technology.<br>How many can you answer correctly?</p>
+      <div class="meta-row">
+        <span class="meta-tag">10 Questions</span>
+        <span class="meta-tag">Multiple Choice</span>
+        <span class="meta-tag">Instant Feedback</span>
+      </div>
+      <button class="btn-primary" onclick="startQuiz()">Begin Quiz</button>
+    </div>
+  </div>
+
+  <div class="screen" id="quiz">
+    <div class="quiz-header">
+      <span class="q-counter" id="qCounter">Question 1 of 10</span>
+      <span class="score-badge" id="scoreBadge">Score: 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="question-card">
+      <div class="q-num" id="qNum">Question 01</div>
+      <div class="q-text" id="qText">Loading...</div>
+    </div>
+    <div class="options" id="options"></div>
+    <div class="feedback-msg" id="feedbackMsg" style="display:none"></div>
+  </div>
+
+  <div class="screen" id="result">
+    <div class="result-card">
+      <div class="result-label">Results</div>
+      <h2 class="result-title" id="resultTitle">Well Done</h2>
+      <p class="result-sub" id="resultSub">You completed the quiz.</p>
+      <div class="score-block">
+        <div class="score-big" id="finalScore">0</div>
+        <div class="score-denom">out of 10 correct</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box correct-box"><div class="sv" id="correctCount">0</div><div class="sl">Correct</div></div>
+        <div class="stat-box wrong-box"><div class="sv" id="wrongCount">0</div><div class="sl">Wrong</div></div>
+        <div class="stat-box"><div class="sv" id="pctScore">0%</div><div class="sl">Accuracy</div></div>
+      </div>
+      <button class="btn-primary" onclick="restartQuiz()">Try Again</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  { q: "What does HTML stand for?", opts: ["Hyper Text Markup Language", "High Tech Modern Language", "Hyper Transfer Markup Language", "Home Tool Markup Language"], ans: 0 },
+  { q: "Which planet is known as the Red Planet?", opts: ["Venus", "Jupiter", "Mars", "Saturn"], ans: 2 },
+  { q: "Who invented the telephone?", opts: ["Thomas Edison", "Nikola Tesla", "Alexander Graham Bell", "James Watt"], ans: 2 },
+  { q: "What does CSS stand for?", opts: ["Creative Style Sheets", "Cascading Style Sheets", "Computer Style System", "Colorful Style Sheets"], ans: 1 },
+  { q: "Which country has the largest population in 2024?", opts: ["China", "USA", "India", "Indonesia"], ans: 2 },
+  { q: "What is 7 x 8?", opts: ["54", "56", "58", "64"], ans: 1 },
+  { q: "Which programming language is considered the primary language of the web?", opts: ["Python", "C++", "JavaScript", "Java"], ans: 2 },
+  { q: "How many bones are in the adult human body?", opts: ["196", "206", "216", "186"], ans: 1 },
+  { q: "What year was the World Wide Web invented?", opts: ["1985", "1991", "1989", "1995"], ans: 2 },
+  { q: "Which element has the chemical symbol O?", opts: ["Gold", "Osmium", "Oxygen", "Oganesson"], ans: 2 },
+];
+
+let current = 0, score = 0, answered = false;
+const letters = ['A', 'B', 'C', 'D'];
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startQuiz() {
+  current = 0; score = 0;
+  show('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+  document.getElementById('qCounter').textContent = `Question ${current + 1} of ${questions.length}`;
+  document.getElementById('scoreBadge').textContent = `Score: ${score}`;
+  document.getElementById('qNum').textContent = `Question ${String(current + 1).padStart(2, '0')}`;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('progressFill').style.width = `${(current / questions.length) * 100}%`;
+  const fb = document.getElementById('feedbackMsg');
+  fb.style.display = 'none';
+  fb.className = 'feedback-msg';
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i, btn);
+    opts.appendChild(btn);
+  });
+}
+
+function selectAnswer(idx, btn) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[current];
+  const allBtns = document.querySelectorAll('.option');
+  allBtns.forEach(b => b.disabled = true);
+
+  const feedback = document.getElementById('feedbackMsg');
+  feedback.style.display = 'block';
+
+  if (idx === q.ans) {
+    btn.classList.add('correct');
+    score++;
+    feedback.textContent = 'Correct';
+    feedback.classList.add('correct');
+  } else {
+    btn.classList.add('wrong');
+    allBtns[q.ans].classList.add('correct');
+    feedback.textContent = `Incorrect. Correct answer: ${q.opts[q.ans]}`;
+    feedback.classList.add('wrong');
+  }
+
+  setTimeout(() => {
+    current++;
+    if (current < questions.length) {
+      renderQuestion();
+    } else {
+      showResult();
+    }
+  }, 1400);
+}
+
+function showResult() {
+  document.getElementById('progressFill').style.width = '100%';
+  const pct = Math.round((score / questions.length) * 100);
+  let title, sub;
+
+  if (pct === 100) { title = 'Perfect Score'; sub = 'All ten answered correctly.'; }
+  else if (pct >= 80) { title = 'Excellent'; sub = 'Strong performance across the board.'; }
+  else if (pct >= 60) { title = 'Good Effort'; sub = 'Solid result. There is room to improve.'; }
+  else if (pct >= 40) { title = 'Keep Learning'; sub = 'Review the topics and try again.'; }
+  else { title = 'Keep Practising'; sub = 'Do not give up. Try once more.'; }
+
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultSub').textContent = sub;
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('correctCount').textContent = score;
+  document.getElementById('wrongCount').textContent = questions.length - score;
+  document.getElementById('pctScore').textContent = pct + '%';
+
+  show('result');
+}
+
+function restartQuiz() { startQuiz(); }
+</script>
+</body>
+</html>
